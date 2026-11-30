@@ -33,3 +33,10 @@ PySpark · Spark SQL · Databricks · Delta Lake · Git
 - [ ] Performance tuning with before/after metrics
 
 ## About me
+I work on the transfer agency side of investment funds: unit holders, subscriptions, redemptions and NAV per share. Publishing the daily NAV is critical: it is a regulatory requirement and is consumed by investors, the market and partners.
+
+I started in financial markets in IT support, moved on to supporting back-office systems for brokerage firms, and today I am a fund processing specialist focused on transfer agency: *come-cotas* (Brazil's semiannual tax withholding on fund holdings) and regulatory compliance for private equity funds (FIPs).
+
+Over the past year, I built tools in Python, Flask and SQLite to validate the processed NAV and streamline its delivery to the market.
+
+In this repository, I ingest CVM's daily fund reports and organize them into bronze, silver and gold layers (medallion architecture), with a focus on data quality.

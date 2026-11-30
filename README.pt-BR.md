@@ -32,10 +32,10 @@ PySpark · Spark SQL · Databricks · Delta Lake · Git
 - [ ] Otimização de performance com métricas de antes/depois
 
 ## Sobre mim
-Atuo na área de passivo no mercado de fundos de investimentos, a publicação de cotas é um ponto importante no ponto de vista regulatório como para o consumo do cotista, mercado, parceiros.
+Trabalho no passivo de fundos de investimento, a área que cuida de cotas e cotistas. A publicação da cota é um ponto crítico: é exigência regulatória e é consumida por cotistas, mercado e parceiros.
 
-Meu inicio no mercado financeiro foi como suporte em TI, passei por suporte de sistemas de Backoffice para corretoras e hoje atuo como Especialista de processamento de fundos mas especificamente com passivo, atuando com come cotas, cumprindo a regulação dos fundos FIP.
+Comecei no mercado financeiro no suporte de TI, passei pelo suporte a sistemas de backoffice de corretoras e hoje sou especialista em processamento de fundos, mais especificamente no passivo: come-cotas e cumprimento da regulação de FIPs.
 
-Um dos desafios deste último ano foi desenvolver soluções para validar a cota processada e facilitar a rotina de envio das cotas ao mercado, utilizei soluções com Python, Flask, Sqlite.
+No último ano, desenvolvi soluções em Python, Flask e SQLite para validar a cota processada e facilitar o envio das cotas ao mercado.
 
-Neste repositorio vou trazer o Informe Diário da CVM e tratar em camadas bronze, silver e gold, ou seja medallion
+Neste repositório, trago o Informe Diário da CVM e organizo os dados em camadas bronze, silver e gold (arquitetura medallion), com foco em qualidade de dados.

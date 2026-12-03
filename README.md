@@ -17,7 +17,7 @@ Licensed under the Open Database License (ODbL). Data files are not stored in th
 
 ## Planned architecture
 - **Bronze**: raw daily reports, as published by the source
-- **Silver**: typed and deduplicated, one row per fund class per date
+- **Silver**: typed and deduplicated, one row per fund class per date, more than on line for subclass fund
 - **Gold**: metrics ready for analysis
 - **Data quality**: validation rules written in YAML, with a results history table
 

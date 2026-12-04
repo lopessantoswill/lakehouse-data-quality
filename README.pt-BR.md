@@ -16,7 +16,7 @@ Licença Open Database License (ODbL). Os arquivos de dados não ficam neste rep
 
 ## Arquitetura planejada
 - **Bronze**: informes diários brutos, como a fonte publica
-- **Silver**: tipados e sem duplicatas, uma linha por classe de fundo por data(uma por subclasse, quando a classe tem subclasses)
+- **Silver**: tipados e sem duplicatas, uma linha por classe de fundo por data (uma por subclasse, quando a classe tem subclasses)
 - **Gold**: métricas prontas para análise
 - **Qualidade de dados**: regras de validação escritas em YAML, com tabela de histórico dos resultados
 

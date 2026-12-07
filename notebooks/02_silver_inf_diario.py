@@ -42,7 +42,7 @@ silver.printSchema()
 
 # COMMAND ----------
 
-colunas_tipadas = ["DT_COMPTC", "VL_TOTAL", "VL_QUOTA", "VL_PATRIM_LIQ",
+colunas_tipadas = ["DT_COMPTC", "VL_TOTAL", "VL_QUOTA", "CNPJ_FUNDO_CLASSE", "TP_FUNDO_CLASSE","VL_PATRIM_LIQ",
                    "CAPTC_DIA", "RESG_DIA", "NR_COTST"]
 
 # monta a condição "coluna 1 é null OU coluna 2 é null OU ..."

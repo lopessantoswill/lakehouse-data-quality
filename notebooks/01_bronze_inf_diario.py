@@ -9,20 +9,27 @@ print(f"Volume pronto: /Volumes/{catalog}/cvm/raw")
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Passo 4 · Ler e contar
+import os, shutil, tempfile, zipfile
+
+pasta = f"/Volumes/{catalog}/cvm/raw"
+tmp = tempfile.mkdtemp()   # pasta temporária no disco local da máquina
+
+for nome in sorted(os.listdir(pasta)):
+    if not nome.endswith(".zip"):
+        continue
+    csv = nome.replace(".zip", ".csv")
+    if os.path.exists(f"{pasta}/{csv}"):
+        print("já extraído:", csv)
+        continue
+    with zipfile.ZipFile(f"{pasta}/{nome}") as z:
+        z.extract(csv, tmp)                          # extrai no disco local...
+    shutil.copy(f"{tmp}/{csv}", f"{pasta}/{csv}")   # ...e copia para o volume
+    print("extraído:", csv)
 
 # COMMAND ----------
 
 from functools import reduce
 from pyspark.sql import functions as F
-
-pasta = f"/Volumes/{catalog}/cvm/raw"
-arquivos = [
-    "inf_diario_fi_202311.csv",   # layout antigo: TP_FUNDO, CNPJ_FUNDO
-    "inf_diario_fi_202312.csv",   # layout novo: ..._CLASSE e ID_SUBCLASSE
-    "inf_diario_fi_202610.csv",
-]
 
 def ler(nome):
     # cada arquivo com o PRÓPRIO cabeçalho, mais as colunas de origem
@@ -34,32 +41,31 @@ def ler(nome):
                     F.col("_metadata.file_name").alias("_source_file"),
                     F.current_timestamp().alias("_ingested_at")))
 
-partes = [ler(nome) for nome in arquivos]
-for nome, parte in zip(arquivos, partes):
-    print(nome, len(parte.columns), "colunas")
+# 1. o que já está na bronze
+carregados = {linha["_source_file"] for linha in
+              spark.table("cvm.bronze_inf_diario").select("_source_file").distinct().collect()}
 
-# junta pelo NOME da coluna; o que faltar num arquivo fica null
-bronze = reduce(lambda a, b: a.unionByName(b, allowMissingColumns=True), partes)
-bronze.printSchema()
+# 2. o que está no volume
+no_volume = sorted(n for n in os.listdir(pasta)
+                   if n.startswith("inf_diario_fi_") and n.endswith(".csv"))
 
-# COMMAND ----------
-
-bronze.count()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Passo 5 · Gravar a bronze (3 min)
-# MAGIC
+# 3. a diferença
+novos = [n for n in no_volume if n not in carregados]
+print("já na bronze:", len(carregados), "| no volume:", len(no_volume), "| novos:", novos)
 
 # COMMAND ----------
 
 # DBTITLE 1,Passo 5 · Gravar a bronze
-# Gravar a tabela bronze, com a origem de cada linha
-# (_source_file e _ingested_at já foram adicionadas na leitura, na célula anterior)
-(bronze.write.mode("overwrite")
-            .option("overwriteSchema", "true")  # a tabela ganhou colunas novas
-            .saveAsTable("cvm.bronze_inf_diario"))
+if novos:
+    lote = reduce(lambda a, b: a.unionByName(b, allowMissingColumns=True),
+                  [ler(n) for n in novos])
+    (lote.write
+        .mode("append")                     # acrescenta, não apaga
+        .option("mergeSchema", "true")      # se um dia vier coluna nova
+        .saveAsTable("cvm.bronze_inf_diario"))
+    print("gravados:", len(novos), "arquivos")
+else:
+    print("nada novo para carregar")
 
 # COMMAND ----------
 
@@ -68,6 +74,16 @@ bronze.count()
 # MAGIC        MIN(DT_COMPTC) AS primeira_data,
 # MAGIC        MAX(DT_COMPTC) AS ultima_data
 # MAGIC FROM cvm.bronze_inf_diario
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT _source_file,
+# MAGIC        COUNT(*)                     AS linhas,
+# MAGIC        COUNT(DISTINCT _ingested_at) AS cargas
+# MAGIC FROM cvm.bronze_inf_diario
+# MAGIC GROUP BY _source_file
+# MAGIC ORDER BY _source_file
 
 # COMMAND ----------
 

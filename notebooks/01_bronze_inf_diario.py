@@ -14,20 +14,37 @@ print(f"Volume pronto: /Volumes/{catalog}/cvm/raw")
 
 # COMMAND ----------
 
-# Ler o CSV do volume
-path = f"/Volumes/{catalog}/cvm/raw/inf_diario_fi_202610.csv"
+from functools import reduce
+from pyspark.sql import functions as F
 
-df = (spark.read
-      .option("header", True)   # 1ª linha = nomes das colunas
-      .option("sep", ";")       # a CVM separa por ponto e vírgula
-      .csv(path))
+pasta = f"/Volumes/{catalog}/cvm/raw"
+arquivos = [
+    "inf_diario_fi_202311.csv",   # layout antigo: TP_FUNDO, CNPJ_FUNDO
+    "inf_diario_fi_202312.csv",   # layout novo: ..._CLASSE e ID_SUBCLASSE
+    "inf_diario_fi_202610.csv",
+]
 
-df.printSchema()
-display(df.limit(5))
+def ler(nome):
+    # cada arquivo com o PRÓPRIO cabeçalho, mais as colunas de origem
+    return (spark.read
+            .option("header", True)
+            .option("sep", ";")
+            .csv(f"{pasta}/{nome}")
+            .select("*",
+                    F.col("_metadata.file_name").alias("_source_file"),
+                    F.current_timestamp().alias("_ingested_at")))
+
+partes = [ler(nome) for nome in arquivos]
+for nome, parte in zip(arquivos, partes):
+    print(nome, len(parte.columns), "colunas")
+
+# junta pelo NOME da coluna; o que faltar num arquivo fica null
+bronze = reduce(lambda a, b: a.unionByName(b, allowMissingColumns=True), partes)
+bronze.printSchema()
 
 # COMMAND ----------
 
-df.count()
+bronze.count()
 
 # COMMAND ----------
 
@@ -37,16 +54,12 @@ df.count()
 
 # COMMAND ----------
 
+# DBTITLE 1,Passo 5 · Gravar a bronze
 # Gravar a tabela bronze, com a origem de cada linha
-from pyspark.sql import functions as F
-
-bronze = df.select(
-    "*",
-    F.col("_metadata.file_name").alias("_source_file"),   # de qual arquivo veio
-    F.current_timestamp().alias("_ingested_at"),          # quando foi carregada
-)
-
-bronze.write.mode("overwrite").saveAsTable("cvm.bronze_inf_diario")
+# (_source_file e _ingested_at já foram adicionadas na leitura, na célula anterior)
+(bronze.write.mode("overwrite")
+            .option("overwriteSchema", "true")  # a tabela ganhou colunas novas
+            .saveAsTable("cvm.bronze_inf_diario"))
 
 # COMMAND ----------
 

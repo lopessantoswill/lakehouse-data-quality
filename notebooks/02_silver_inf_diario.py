@@ -6,7 +6,10 @@
 
 from pyspark.sql import functions as F
 
-bronze = spark.table("cvm.bronze_inf_diario")
+bronze = (spark.table("cvm.bronze_inf_diario")
+    # unifica os dois layouts: no antigo, as colunas se chamavam TP_FUNDO e CNPJ_FUNDO
+    .withColumn("CNPJ_FUNDO_CLASSE", F.coalesce("CNPJ_FUNDO_CLASSE", "CNPJ_FUNDO"))
+    .withColumn("TP_FUNDO_CLASSE", F.coalesce("TP_FUNDO_CLASSE", "TP_FUNDO")))
 
 def repeticoes(df, chave):
     # quantas combinações da chave aparecem mais de uma vez?
@@ -78,4 +81,43 @@ print(cota_zero.count())
 
 (cota_zero
    .select("CNPJ_FUNDO_CLASSE", "DT_COMPTC", "VL_QUOTA", "_source_file", "_ingested_at")
+   .show(3, truncate=False))
+
+# COMMAND ----------
+
+(silver
+   .orderBy(F.desc("VL_TOTAL"))
+   .select("CNPJ_FUNDO_CLASSE", "DT_COMPTC", "VL_TOTAL", "VL_PATRIM_LIQ", "NR_COTST")
+   .show(3, truncate=False))
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC DESCRIBE HISTORY cvm.silver_inf_diario
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT
+# MAGIC   (SELECT COUNT(*) FROM cvm.silver_inf_diario VERSION AS OF 0) AS versao_0,
+# MAGIC   (SELECT COUNT(*) FROM cvm.silver_inf_diario)                 AS versao_atual
+
+# COMMAND ----------
+
+from pyspark.sql import functions as F
+
+silver = spark.table("cvm.silver_inf_diario")
+
+cota_zero = silver.filter(F.col("VL_QUOTA") == 0)
+print(cota_zero.count())
+
+(cota_zero
+   .select("CNPJ_FUNDO_CLASSE", "DT_COMPTC", "VL_QUOTA", "_source_file", "_ingested_at")
+   .show(3, truncate=False))
+
+# COMMAND ----------
+
+(silver
+   .orderBy(F.desc("VL_TOTAL"))
+   .select("CNPJ_FUNDO_CLASSE", "DT_COMPTC", "VL_TOTAL", "VL_PATRIM_LIQ", "NR_COTST")
    .show(3, truncate=False))

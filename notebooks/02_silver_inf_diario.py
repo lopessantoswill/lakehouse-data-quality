@@ -6,7 +6,15 @@
 
 from pyspark.sql import functions as F
 
-bronze = (spark.table("cvm.bronze_inf_diario")
+bronze_tudo = spark.table("cvm.bronze_inf_diario")
+
+# de cada arquivo, a hora da carga mais recente
+ultima_carga = (bronze_tudo
+    .groupBy("_source_file")
+    .agg(F.max("_ingested_at").alias("_ingested_at")))
+
+bronze = (bronze_tudo
+    .join(ultima_carga, on=["_source_file", "_ingested_at"], how="inner")
     # unifica os dois layouts: no antigo, as colunas se chamavam TP_FUNDO e CNPJ_FUNDO
     .withColumn("CNPJ_FUNDO_CLASSE", F.coalesce("CNPJ_FUNDO_CLASSE", "CNPJ_FUNDO"))
     .withColumn("TP_FUNDO_CLASSE", F.coalesce("TP_FUNDO_CLASSE", "TP_FUNDO")))
@@ -75,3 +83,13 @@ print(cota_zero.count())
 (cota_zero
    .select("CNPJ_FUNDO_CLASSE", "DT_COMPTC", "VL_QUOTA", "_source_file", "_ingested_at")
    .show(3, truncate=False))
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT _source_file,
+# MAGIC        COUNT(*)                     AS linhas,
+# MAGIC        COUNT(DISTINCT _ingested_at) AS cargas
+# MAGIC FROM cvm.silver_inf_diario
+# MAGIC GROUP BY _source_file
+# MAGIC ORDER BY _source_file
